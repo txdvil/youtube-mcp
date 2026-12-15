@@ -1,0 +1,23 @@
+{
+  "name": "gwigwi-youtube-mcp",
+  "version": "1.0.0",
+  "description": "MCP server YouTube Data + Analytics untuk channel GwiGwi",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file=.env server.js",
+    "auth": "node --env-file=.env auth.js"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "googleapis": "^191.0.0",
+    "zod": "^4.6.7"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "private": true
+}
