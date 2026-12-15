@@ -1,6 +1,6 @@
 {
   "name": "gwigwi-youtube-mcp",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "MCP server YouTube Data + Analytics untuk channel GwiGwi",
   "main": "server.js",
   "scripts": {

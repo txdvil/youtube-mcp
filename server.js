@@ -36,13 +36,15 @@ const yt = google.youtube({ version: "v3", auth: oauth });
 const yta = google.youtubeAnalytics({ version: "v2", auth: oauth });
 
 // ---------- Utilitas ----------
-const JENIS = { panjang: "VIDEO_ON_DEMAND", shorts: "SHORTS", live: "LIVE_STREAM" };
+const JENIS = { panjang: "videoOnDemand", shorts: "shorts", live: "liveStream" };
+// Nilai creatorContentType dari Analytics API berbentuk camelCase
 const LABEL_JENIS = {
-  VIDEO_ON_DEMAND: "video panjang",
-  SHORTS: "shorts",
-  LIVE_STREAM: "live",
-  STORY: "story",
-  UNSPECIFIED: "tidak diketahui",
+  videoOnDemand: "video panjang",
+  shorts: "shorts",
+  liveStream: "live",
+  posts: "postingan",
+  story: "story",
+  creatorContentTypeUnspecified: "tidak diketahui",
 };
 const YPP_SEKARANG = 4000;
 const YPP_2027 = 8000;
@@ -128,7 +130,7 @@ const RO = { readOnlyHint: true, openWorldHint: true };
 
 // ---------- Tools ----------
 function buildServer() {
-  const server = new McpServer({ name: "gwigwi-youtube", version: "1.1.0" });
+  const server = new McpServer({ name: "gwigwi-youtube", version: "1.1.1" });
 
   server.registerTool(
     "ringkasan_channel",
@@ -182,10 +184,10 @@ function buildServer() {
       ]);
       const sumMin = (rows, types) =>
         rows.filter((r) => types.includes(r.creatorContentType)).reduce((a, r) => a + r.estimatedMinutesWatched, 0);
-      const longTypes = ["VIDEO_ON_DEMAND", "LIVE_STREAM"];
+      const longTypes = ["videoOnDemand", "liveStream"];
       const jam = sumMin(y365, longTypes) / 60;
       const jam28 = sumMin(d28, longTypes) / 60;
-      const shorts90 = s90.filter((r) => r.creatorContentType === "SHORTS").reduce((a, r) => a + r.views, 0);
+      const shorts90 = s90.filter((r) => r.creatorContentType === "shorts").reduce((a, r) => a + r.views, 0);
       const hariMenuju2027 = Math.max(0, Math.ceil((new Date(TANGGAL_YPP_2027) - new Date()) / 86400000));
       const kurang4k = Math.max(0, YPP_SEKARANG - jam);
       return {
