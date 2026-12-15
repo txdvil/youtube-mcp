@@ -130,7 +130,7 @@ const RO = { readOnlyHint: true, openWorldHint: true };
 
 // ---------- Tools ----------
 function buildServer() {
-  const server = new McpServer({ name: "gwigwi-youtube", version: "1.1.1" });
+  const server = new McpServer({ name: "gwigwi-youtube", version: "1.2.0" });
 
   server.registerTool(
     "ringkasan_channel",
@@ -182,6 +182,24 @@ function buildServer() {
         report({ startDate: daysAgo(90), endDate: end, metrics: "views", dimensions: "creatorContentType" }),
         report({ startDate: daysAgo(28), endDate: end, metrics: "estimatedMinutesWatched", dimensions: "creatorContentType" }),
       ]);
+      // Jam tayang video panjang + live dari iklan (tidak dihitung YPP)
+      let iklanJam = null;
+      try {
+        let m = 0;
+        for (const t of ["videoOnDemand", "liveStream"]) {
+          const rs = await report({
+            startDate: daysAgo(365),
+            endDate: end,
+            metrics: "estimatedMinutesWatched",
+            dimensions: "insightTrafficSourceType",
+            filters: `creatorContentType==${t}`,
+          });
+          m += rs.filter((r) => r.insightTrafficSourceType === "ADVERTISING").reduce((a, r) => a + r.estimatedMinutesWatched, 0);
+        }
+        iklanJam = m / 60;
+      } catch {
+        iklanJam = null;
+      }
       const sumMin = (rows, types) =>
         rows.filter((r) => types.includes(r.creatorContentType)).reduce((a, r) => a + r.estimatedMinutesWatched, 0);
       const longTypes = ["videoOnDemand", "liveStream"];
@@ -189,11 +207,16 @@ function buildServer() {
       const jam28 = sumMin(d28, longTypes) / 60;
       const shorts90 = s90.filter((r) => r.creatorContentType === "shorts").reduce((a, r) => a + r.views, 0);
       const hariMenuju2027 = Math.max(0, Math.ceil((new Date(TANGGAL_YPP_2027) - new Date()) / 86400000));
-      const kurang4k = Math.max(0, YPP_SEKARANG - jam);
+      const jamTanpaIklan = iklanJam === null ? null : jam - iklanJam;
+      const dasar = jamTanpaIklan ?? jam;
+      const kurang4k = Math.max(0, YPP_SEKARANG - dasar);
       return {
         catatan:
-          "Perkiraan. YPP hanya menghitung jam tayang publik dan tidak menghitung jam tayang Shorts di Shorts Feed. Cek angka resmi di YouTube Studio > Penghasilan.",
+          "Perkiraan. YPP hanya menghitung jam tayang publik, tidak menghitung jam tayang Shorts di Shorts Feed, dan tidak menghitung jam tayang dari kampanye iklan. Cek angka resmi di YouTube Studio > Penghasilan.",
         jam_tayang_panjang_365_hari: round(jam),
+        jam_tayang_panjang_dari_iklan: iklanJam === null ? "tidak tersedia" : round(iklanJam),
+        jam_tayang_panjang_tanpa_iklan: jamTanpaIklan === null ? "tidak tersedia" : round(jamTanpaIklan),
+        dasar_hitungan_syarat: jamTanpaIklan === null ? "termasuk iklan (data iklan tidak tersedia)" : "tanpa iklan",
         rincian_365_hari: y365.map((r) => ({
           jenis: LABEL_JENIS[r.creatorContentType] || r.creatorContentType,
           jam_tayang: round(r.estimatedMinutesWatched / 60),
@@ -206,7 +229,7 @@ function buildServer() {
           hari_menuju_1_feb_2027: hariMenuju2027,
           perlu_jam_per_hari: hariMenuju2027 ? round(kurang4k / hariMenuju2027) : null,
         },
-        syarat_2027_8000: { kurang_jam: round(Math.max(0, YPP_2027 - jam)) },
+        syarat_2027_8000: { kurang_jam: round(Math.max(0, YPP_2027 - dasar)) },
         view_shorts_90_hari: shorts90,
         syarat_shorts: { sekarang: 10_000_000, mulai_2027: 20_000_000 },
       };
@@ -446,19 +469,21 @@ function buildServer() {
         "Dari mana penonton datang (pencarian YouTube, video yang disarankan, Browse/beranda, Shorts feed, eksternal, playlist, dll.) untuk seluruh channel atau satu video.",
       inputSchema: {
         video_id: z.string().optional().describe("Kosongkan untuk seluruh channel"),
+        jenis: zJenis.describe("Saring per jenis konten (diabaikan bila video_id diisi)"),
         mulai: zTanggal.optional(),
         sampai: zTanggal.optional(),
       },
       annotations: RO,
     },
-    safe(async ({ video_id, mulai, sampai }) => {
+    safe(async ({ video_id, jenis = "semua", mulai, sampai }) => {
+      const filters = video_id ? `video==${video_id}` : jenis !== "semua" ? `creatorContentType==${JENIS[jenis]}` : undefined;
       const rows = await report({
         startDate: mulai || daysAgo(28),
         endDate: sampai || daysAgo(1),
         metrics: "views,estimatedMinutesWatched",
         dimensions: "insightTrafficSourceType",
         sort: "-views",
-        ...(video_id ? { filters: `video==${video_id}` } : {}),
+        ...(filters ? { filters } : {}),
       });
       return rows.map((r) => ({
         sumber: r.insightTrafficSourceType,
