@@ -128,7 +128,7 @@ const RO = { readOnlyHint: true, openWorldHint: true };
 
 // ---------- Tools ----------
 function buildServer() {
-  const server = new McpServer({ name: "gwigwi-youtube", version: "1.0.0" });
+  const server = new McpServer({ name: "gwigwi-youtube", version: "1.1.0" });
 
   server.registerTool(
     "ringkasan_channel",
