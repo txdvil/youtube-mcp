@@ -47,6 +47,22 @@ Browser akan terbuka. Login dengan akun pemilik channel. Kalau channel GwiGwi me
 
 Terminal akan menampilkan nama channel (pastikan GwiGwi) dan baris `GOOGLE_REFRESH_TOKEN=...`. Simpan baris itu.
 
+### Alternatif: auth langsung di VPS (tanpa Node di PC)
+
+Isi `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` di `.env` VPS, lalu di folder aplikasi:
+
+```bash
+npm run auth:url
+```
+
+Buka link yang muncul di browser PC, login, dan pilih channel GwiGwi. Browser lalu membuka `http://127.0.0.1:53682/callback?...` dan menampilkan "tidak bisa terhubung". Itu normal. Salin URL lengkap dari address bar dalam beberapa menit, lalu jalankan:
+
+```bash
+npm run auth:exchange -- "<URL lengkap>"
+```
+
+Token langsung ditulis ke `.env` tanpa ditampilkan.
+
 ## 3. Pasang di VPS (aaPanel)
 
 Contoh memakai gwidev2025 dan subdomain `yt-mcp.gwigwi.com`.
